@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es-GT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Ventas Lotería</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        azul: '#2563EB', verde: '#16A34A', naranja: '#F97316', rojo: '#DC2626', gris: '#64748B', claro: '#F8FAFC', caja: '#8B5CF6'
+                    },
+                    fontFamily: { sans: ['system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #F8FAFC; color: #334155; font-family: system-ui; }
+        input::-webkit-inner-spin-button { display: none; }
+        input { -moz-appearance: textfield; }
+        .logo { object-fit: contain; }
+        .btn { transition: 0.15s; }
+        .btn:active { scale: 0.97; }
+        .nav-activo { background: #2563EB10; color: #2563EB; font-weight: 500; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+<!-- PANTALLA DE ACCESO CON CONTRASEÑA -->
+<div id="pantallaAcceso" class="fixed inset-0 bg-claro flex items-center justify-center p-4 z-50">
+    <div class="bg-white p-6 rounded-xl w-full max-w-sm shadow-sm">
+        <div class="text-center mb-5">
+            <i class="fa-solid fa-lock text-3xl text-azul mb-2"></i>
+            <h2 class="text-xl font-semibold">Acceso</h2>
+        </div>
+        <input type="password" id="clave" placeholder="Contraseña" class="w-full p-3 border border-gray-200 rounded-lg mb-3 text-center">
+        <button onclick="verificarClave()" class="w-full bg-azul text-white p-3 rounded-lg font-medium">Ingresar</button>
+        <p id="errorClave" class="text-rojo text-center mt-3 hidden">Contraseña incorrecta</p>
+        <p class="text-xs text-center mt-2 text-gray-400">Inicial: 1234</p>
+    </div>
+</div>
+
+<div id="app" class="hidden">
+    <button onclick="abrirModal('modalConfig')" class="fixed top-4 right-4 bg-white p-3 rounded-full shadow-sm z-40">
+        <i class="fa-solid fa-gear text-gray-500"></i>
+    </button>
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <aside class="w-full md:w-56 bg-white p-5 shadow-sm">
+            <header class="mb-6 text-center md:text-left">
+                <div id="contenedorLogo" class="mb-3 hidden">
+                    <img id="logoApp" class="logo mx-auto md:mx-0" style="width:120px">
+                </div>
+                <h1 id="tituloAppMostrar" class="text-lg font-semibold">Control Ventas</h1>
+                <p class="text-xs text-gray-400 mt-1">1 Entero = 2 Medios = 10 Cachitos</p>
+            </header>
+
+            <nav class="space-y-1">
+                <button onclick="mostrarSeccion('ventas')" id="tabVentas" class="nav-activo w-full text-left p-3 rounded-lg text-sm">
+                    <i class="fa-solid fa-cash-register mr-2"></i> Ventas
+                </button>
+                <button onclick="mostrarSeccion('cajachica')" id="tabCajachica" class="w-full text-left p-3 rounded-lg text-gray-500">
+                    <i class="fa-solid fa-wallet mr-2"></i> Caja Chica
+                </button>
+                <button onclick="mostrarSeccion('existencia')" id="tabExistencia" class="w-full text-left p-3 rounded-lg text-gray-500">
+                    <i class="fa-solid fa-boxes-stacked mr-2"></i> Existencia
+                </button>
+                <button onclick="mostrarSeccion('resumen')" id="tabResumen" class="w-full text-left p-3 rounded-lg text-gray-500">
+                    <i class="fa-solid fa-chart-line mr-2"></i> Resumen
+                </button>
+                <button onclick="mostrarSeccion('cierre')" id="tabCierre" class="w-full text-left p-3 rounded-lg text-gray-500">
+                    <i class="fa-solid fa-calculator mr-2"></i> Cierre
+                </button>
+                <button onclick="mostrarSeccion('historial')" id="tabHistorial" class="w-full text-left p-3 rounded-lg text-gray-500">
+                    <i class="fa-solid fa-clock-rotate-left mr-2"></i> Historial
+                </button>
+            </nav>
+        </aside>
+        <main class="flex-1 p-4 md:p-6 max-w-3xl mx-auto w-full">
+            <!-- SECCIÓN DE VENTAS -->
+            <div id="secVentas" class="seccion">
+                <div class="bg-white p-5 rounded-xl shadow-sm">
+                    <h2 id="tituloVenta" class="text-lg font-semibold mb-4">Nueva Venta</h2>
+                    <input type="hidden" id="indiceEdicion" value="-1">
+                    <select id="tipoSorteo" onchange="calcularTotal()" class="w-full p-3 border border-gray-200 rounded-lg mb-6">
+                        <option value="ordinario">Sorteo Ordinario</option>
+                        <option value="extraordinario">Sorteo Extraordinario</option>
+                    </select>
+
+                    <div class="space-y-5 mb-6">
+                        <div class="flex items-center gap-3">
+                            <button onclick="cambiarCant('cachitos',-1)" class="w-12 h-12 bg-gray-100 rounded-lg text-xl font-bold flex items-center justify-center">-</button>
+                            <div class="flex-1 text-center">
+                                <p class="text-sm text-gray-500 mb-1">Cachitos</p>
+                                <input type="number" id="cachitos" value="0" min="0" oninput="calcularTotal()" class="w-full p-3 border border-gray-200 rounded-lg text-center text-lg font-medium">
+                            </div>
+                            <button onclick="cambiarCant('cachitos',1)" class="w-12 h-12 bg-gray-100 rounded-lg text-xl font-bold flex items-center justify-center">+</button>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button onclick="cambiarCant('medios',-1)" class="w-12 h-12 bg-gray-100 rounded-lg text-xl font-bold flex items-center justify-center">-</button>
+                            <div class="flex-1 text-center">
+                                <p class="text-sm text-gray-500 mb-1">Medios</p>
+                                <input type="number" id="medios" value="0" min="0" oninput="calcularTotal()" class="w-full p-3 border border-gray-200 rounded-lg text-center text-lg font-medium">
+                            </div>
+                            <button onclick="cambiarCant('medios',1)" class="w-12 h-12 bg-gray-100 rounded-lg text-xl font-bold flex items-center justify-center">+</button>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button onclick="cambiarCant('enteros',-1)" class="w-12 h-12 bg-gray-100 rounded-lg text-xl font-bold flex items-center justify-center">-</button>
+                            <div class="flex-1 text-center">
+                                <p class="text-sm text-gray-500 mb-1">Enteros</p>
+                                <input type="number" id="enteros" value="0" min="0" oninput="calcularTotal()" class="w-full p-3 border border-gray-200 rounded-lg text-center text-lg font-medium">
+                            </div>
+                            <button onclick="cambiarCant('enteros',1)" class="w-12 h-12 bg-gray-100 rounded-lg text-xl font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-lg space-y-2 mb-5">
+                        <p>Total: <span id="total" class="font-semibold">Q 0.00</span></p>
+                        <p>Ganancia (<span id="textoComision">10</span>%): <span id="ganancia" class="text-naranja font-medium">Q 0.00</span></p>
+                        <p>Vuelto: <span id="vuelto" class="text-verde font-medium">Q 0.00</span></p>
+                        <input type="number" id="recibido" placeholder="Monto recibido" step="0.01" oninput="calcularVuelto()" class="w-full p-3 border border-gray-200 rounded-lg mt-2">
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="guardarVenta()" id="btnGuardarVenta" class="flex-1 bg-verde text-white p-3 rounded-lg font-medium">Guardar</button>
+                        <button onclick="limpiarVenta()" class="bg-gray-100 p-3 rounded-lg font-medium">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN DE CAJA CHICA -->
+            <div id="secCajachica" class="seccion hidden">
+                <div class="bg-white p-5 rounded-xl shadow-sm mb-4">
+                    <h2 class="text-lg font-semibold mb-4">💰 Caja Chica</h2>
+                    <div class="p-4 bg-caja/10 rounded-lg text-center mb-4">
+                        <p class="text-sm text-gray-500">Saldo Actual</p>
+                        <p class="text-2xl font-bold text-caja">Q <span id="saldoCaja">0.00</span></p>
+                    </div>
+
+                    <div class="space-y-3 mb-5">
+                        <input type="number" id="montoMovimiento" step="0.01" min="0.01" placeholder="Monto" class="w-full p-3 border border-gray-200 rounded-lg">
+                        <input type="text" id="notaMovimiento" placeholder="Nota (ej: cambio inicial, gasto)" class="w-full p-3 border border-gray-200 rounded-lg">
+                        <div class="flex gap-3">
+                            <button onclick="agregarCaja()" class="flex-1 bg-verde text-white p-3 rounded-lg font-medium">➕ Ingresar</button>
+                            <button onclick="retirarCaja()" class="flex-1 bg-rojo text-white p-3 rounded-lg font-medium">➖ Retirar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-sm">
+                    <h3 class="font-semibold mb-3">📋 Historial de Movimientos</h3>
+                    <div id="listaMovimientos" class="space-y-2 max-h-[300px] overflow-y-auto">
+                        <p class="text-center text-gray-400 py-4">Sin movimientos registrados</p>
+                    </div>
+                </div>
+            </div>
+            <!-- SECCIÓN DE EXISTENCIA -->
+            <div id="secExistencia" class="seccion hidden">
+                <h2 class="text-lg font-semibold mb-4">📦 Existencia Diaria</h2>
+                <div class="bg-white p-5 rounded-xl shadow-sm mb-4">
+                    <h3 class="font-semibold text-azul mb-3">Sorteo Ordinario</h3>
+                    <div class="space-y-2">
+                        <div class="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+                            <span>Enteros completos</span>
+                            <span class="font-semibold text-xl" id="ordEnterosMostrar">0</span>
+                        </div>
+                        <div class="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+                            <span>Cachitos sueltos</span>
+                            <span class="font-medium text-lg text-gray-600" id="ordCachitosMostrar">0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm mb-4">
+                    <h3 class="font-semibold text-naranja mb-3">Sorteo Extraordinario</h3>
+                    <div class="space-y-2">
+                        <div class="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+                            <span>Enteros completos</span>
+                            <span class="font-semibold text-xl" id="extEnterosMostrar">0</span>
+                        </div>
+                        <div class="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+                            <span>Cachitos sueltos</span>
+                            <span class="font-medium text-lg text-gray-600" id="extCachitosMostrar">0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm">
+                    <h3 class="font-semibold mb-3">Agregar Existencia</h3>
+                    <select id="tipoSorteoExistencia" class="w-full p-3 border border-gray-200 rounded-lg mb-4">
+                        <option value="ordinario">Para Sorteo Ordinario</option>
+                        <option value="extraordinario">Para Sorteo Extraordinario</option>
+                    </select>
+                    <input type="number" id="ingEnteros" min="0" placeholder="Cantidad de Enteros recibidos" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+                    <p class="text-xs text-gray-500 mb-3">Cada entero agrega 10 cachitos nuevos</p>
+                    <button onclick="agregarExistencia()" class="w-full bg-azul text-white p-3 rounded-lg font-medium">Agregar</button>
+                </div>
+            </div>
+
+            <!-- SECCIÓN RESUMEN Y CIERRE -->
+            <div id="secResumen" class="seccion hidden">
+                <div class="bg-white p-5 rounded-xl shadow-sm">
+                    <h2 class="text-lg font-semibold mb-4">Resumen del Día</h2>
+                    <p class="mb-2">Total Vendido: <span class="font-semibold">Q <span id="totalVendido">0.00</span></span></p>
+                    <p class="mb-2">Ganancia Total: <span class="text-naranja font-semibold">Q <span id="totalGan">0.00</span></span></p>
+                    <p class="mb-2">Saldo en Caja Chica: <span class="text-caja font-semibold">Q <span id="resumenCaja">0.00</span></span></p>
+                    <hr class="my-3">
+                    <p class="text-sm text-gray-500 mb-2">Desglose por Sorteo:</p>
+                    <p class="mb-1">Ordinario: Q <span id="vendidoOrd">0.00</span></p>
+                    <p>Extraordinario: Q <span id="vendidoExt">0.00</span></p>
+                </div>
+            </div>
+
+            <div id="secCierre" class="seccion hidden">
+                <div class="bg-white p-5 rounded-xl shadow-sm">
+                    <h2 class="text-lg font-semibold mb-4">Cierre de Caja</h2>
+                    <p class="mb-2">Total Ventas: Q <span id="cierreTotal">0.00</span></p>
+                    <p class="mb-2">Tu Ganancia: Q <span id="cierreGan">0.00</span></p>
+                    <hr class="my-3">
+                    <p class="mb-2">Monto a entregar: Q <span id="cierreEntregar">0.00</span></p>
+                    <p class="mb-2">Te quedas con: Q <span id="cierreQueda">0.00</span></p>
+                    <p class="mt-3 text-caja font-medium">Saldo en Caja Chica: Q <span id="cierreCaja">0.00</span></p>
+                </div>
+            </div>
+
+            <!-- SECCIÓN HISTORIAL DE VENTAS -->
+            <div id="secHistorial" class="seccion hidden">
+                <div class="bg-white p-5 rounded-xl shadow-sm">
+                    <h2 class="text-lg font-semibold mb-4">Historial de Ventas</h2>
+                    <input type="date" id="filtroFecha" onchange="cargarHistorial()" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+                    <select id="filtroTipo" onchange="cargarHistorial()" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+                        <option value="todos">Todos los sorteos</option>
+                        <option value="ordinario">Ordinario</option>
+                        <option value="extraordinario">Extraordinario</option>
+                    </select>
+                    <div id="listaHistorial" class="space-y-2 max-h-[500px] overflow-y-auto">
+                        <p class="text-center text-gray-400 py-4">Sin ventas registradas</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div id="modalConfig" class="fixed inset-0 bg-black/20 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white p-5 rounded-xl w-full max-w-sm">
+        <h3 class="text-lg font-semibold mb-4">Configuración</h3>
+        <div class="space-y-2">
+            <button onclick="abrirModal('modalPersonalizar')" class="w-full text-left p-3 border border-gray-200 rounded-lg">🎨 Personalizar</button>
+            <button onclick="abrirModal('modalPrecios')" class="w-full text-left p-3 border border-gray-200 rounded-lg">💰 Precios y Comisión</button>
+            <button onclick="abrirModal('modalClave')" class="w-full text-left p-3 border border-gray-200 rounded-lg">🔑 Contraseña</button>
+            <button onclick="abrirModal('modalRespaldo')" class="w-full text-left p-3 border border-gray-200 rounded-lg">💾 Respaldo</button>
+            <button onclick="abrirModal('modalConfirmarCero')" class="w-full text-left p-3 border border-rojo/30 text-rojo rounded-lg mt-2">🗑️ Poner todo a cero</button>
+        </div>
+        <button onclick="cerrarModal('modalConfig')" class="w-full mt-4 bg-gray-100 p-3 rounded-lg">Cerrar</button>
+    </div>
+</div>
+
+<div id="modalConfirmarCero" class="fixed inset-0 bg-black/20 hidden flex items-center justify-center p-4 z-[60]">
+    <div class="bg-white p-5 rounded-xl w-full max-w-sm">
+        <h3 class="text-lg font-semibold mb-3 text-rojo">⚠️ Atención</h3>
+        <p class="text-gray-600 mb-4">¿Borrar todas las ventas, movimientos de caja y poner todo a cero? No se puede deshacer.</p>
+        <div class="flex gap-3">
+            <button onclick="cerrarModal('modalConfirmarCero')" class="flex-1 bg-gray-100 p-3 rounded-lg">Cancelar</button>
+            <button onclick="ponerTodoACero()" class="flex-1 bg-rojo text-white p-3 rounded-lg font-medium">Sí, poner a cero</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalPrecios" class="fixed inset-0 bg-black/20 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white p-5 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <h3 class="text-lg font-semibold mb-4">Precios y Comisión</h3>
+        <div class="mb-4">
+            <p class="font-medium text-gray-700 mb-2">Sorteo Ordinario</p>
+            <div class="grid grid-cols-3 gap-2">
+                <input type="number" step="0.01" id="ordCachito" placeholder="Cachito" class="p-3 border border-gray-200 rounded-lg text-center">
+                <input type="number" step="0.01" id="ordMedio" placeholder="Medio" class="p-3 border border-gray-200 rounded-lg text-center">
+                <input type="number" step="0.01" id="ordEntero" placeholder="Entero" class="p-3 border border-gray-200 rounded-lg text-center">
+            </div>
+        </div>
+        <div class="mb-4">
+            <p class="font-medium text-gray-700 mb-2">Sorteo Extraordinario</p>
+            <div class="grid grid-cols-3 gap-2">
+                <input type="number" step="0.01" id="extCachito" placeholder="Cachito" class="p-3 border border-gray-200 rounded-lg text-center">
+                <input type="number" step="0.01" id="extMedio" placeholder="Medio" class="p-3 border border-gray-200 rounded-lg text-center">
+                <input type="number" step="0.01" id="extEntero" placeholder="Entero" class="p-3 border border-gray-200 rounded-lg text-center">
+            </div>
+        </div>
+        <div class="mb-4">
+            <p class="font-medium text-gray-700 mb-2">Comisión (%)</p>
+            <input type="number" step="0.1" id="comision" placeholder="Ej: 10" class="w-full p-3 border border-gray-200 rounded-lg text-center">
+        </div>
+        <div class="flex gap-3 mt-2">
+            <button onclick="cerrarModal('modalPrecios')" class="flex-1 bg-gray-100 p-3 rounded-lg">Cancelar</button>
+            <button onclick="guardarPrecios()" class="flex-1 bg-azul text-white p-3 rounded-lg">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalPersonalizar" class="fixed inset-0 bg-black/20 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white p-5 rounded-xl w-full max-w-sm">
+        <h3 class="text-lg font-semibold mb-4">Personalizar</h3>
+        <input type="text" id="tituloApp" placeholder="Título de la app" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+        <input type="file" id="subirLogo" accept="image/*" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+        <div class="flex gap-2 mt-4">
+            <button onclick="cerrarModal('modalPersonalizar')" class="flex-1 bg-gray-100 p-3 rounded-lg">Cancelar</button>
+            <button onclick="guardarPersonalizacion()" class="flex-1 bg-azul text-white p-3 rounded-lg">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalClave" class="fixed inset-0 bg-black/20 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white p-5 rounded-xl w-full max-w-sm">
+        <h3 class="text-lg font-semibold mb-4">Cambiar Contraseña</h3>
+        <input type="password" id="claveActual" placeholder="Contraseña actual" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+        <input type="password" id="claveNueva" placeholder="Nueva contraseña" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+        <input type="password" id="claveConfirmar" placeholder="Confirmar contraseña" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+        <p id="errorClaveModal" class="text-rojo text-sm mb-3 hidden"></p>
+        <div class="flex gap-2 mt-4">
+            <button onclick="cerrarModal('modalClave')" class="flex-1 bg-gray-100 p-3 rounded-lg">Cancelar</button>
+            <button onclick="guardarClave()" class="flex-1 bg-azul text-white p-3 rounded-lg">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalRespaldo" class="fixed inset-0 bg-black/20 hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white p-5 rounded-xl w-full max-w-sm">
+        <h3 class="text-lg font-semibold mb-4">Respaldo</h3>
+        <button onclick="descargarRespaldo()" class="w-full bg-azul text-white p-3 rounded-lg mb-3">Descargar Respaldo</button>
+        <input type="file" id="archivoRespaldo" accept=".json" class="w-full p-3 border border-gray-200 rounded-lg mb-3">
+        <button onclick="restaurarRespaldo()" class="w-full bg-verde text-white p-3 rounded-lg">Restaurar Datos</button>
+    </div>
+</div>
+<script>
+// VALORES INICIALES Y CONFIGURACIÓN
+localStorage.removeItem('existenciaOrdinario');
+localStorage.removeItem('existenciaExtraordinario');
+localStorage.removeItem('existencia');
+
+if (!localStorage.getItem('precios')) {
+    localStorage.setItem('precios', JSON.stringify({
+        ordinario: { cachito: 1, medio: 5, entero: 10 },
+        extraordinario: { cachito: 1.25, medio: 6.25, entero: 12.5 },
+        comision: 10
+    }));
+}
+if (!localStorage.getItem('totalCachitosOrd')) localStorage.setItem('totalCachitosOrd', '0');
+if (!localStorage.getItem('totalCachitosExt')) localStorage.setItem('totalCachitosExt', '0');
+if (!localStorage.getItem('saldoCajaChica')) localStorage.setItem('saldoCajaChica', '0');
+if (!localStorage.getItem('movimientosCaja')) localStorage.setItem('movimientosCaja', '[]');
+
+cargarPersonalizacion();
+cargarPreciosEnModal();
+actualizarVistaExistencia();
+actualizarVistaCaja();
+
+// --------------------------
+// SISTEMA DE ACCESO Y NAVEGACIÓN
+// --------------------------
+function verificarClave() {
+    const clave = document.getElementById('clave').value;
+    if (clave === (localStorage.getItem('clave') || '1234')) {
+        document.getElementById('pantallaAcceso').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        actualizarResumen();
+    } else {
+        document.getElementById('errorClave').classList.remove('hidden');
+    }
+}
+
+function mostrarSeccion(nombre) {
+    document.querySelectorAll('.seccion').forEach(s => s.classList.add('hidden'));
+    document.querySelectorAll('[id^="tab"]').forEach(n => {
+        n.classList.remove('nav-activo');
+        n.classList.add('text-gray-500');
+    });
+    document.getElementById('sec' + nombre.charAt(0).toUpperCase() + nombre.slice(1)).classList.remove('hidden');
+    const tab = document.getElementById('tab' + nombre.charAt(0).toUpperCase() + nombre.slice(1));
+    tab.classList.add('nav-activo');
+    tab.classList.remove('text-gray-500');
+    
+    if(nombre === 'historial') cargarHistorial();
+    if(nombre === 'cajachica') actualizarVistaCaja();
+    if(nombre === 'resumen' || nombre === 'cierre') actualizarResumen();
+    if(nombre === 'existencia') actualizarVistaExistencia();
+}
+
+function abrirModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// --------------------------
+// FUNCIONES DE VENTAS
+// --------------------------
+function cambiarCant(campo, val) {
+    const input = document.getElementById(campo);
+    input.value = Math.max(0, parseInt(input.value) + val);
+    calcularTotal();
+}
+
+function calcularTotal() {
+    const tipo = document.getElementById('tipoSorteo').value;
+    const preciosGuardados = JSON.parse(localStorage.getItem('precios'));
+    const precios = preciosGuardados[tipo];
+    const comision = preciosGuardados.comision;
+    
+    const e = parseInt(document.getElementById('enteros').value) || 0;
+    const m = parseInt(document.getElementById('medios').value) || 0;
+    const c = parseInt(document.getElementById('cachitos').value) || 0;
+    
+    const total = (e * precios.entero) + (m * precios.medio) + (c * precios.cachito);
+    const ganancia = total * (comision / 100);
+    
+    document.getElementById('total').textContent = 'Q ' + total.toFixed(2);
+    document.getElementById('ganancia').textContent = 'Q ' + ganancia.toFixed(2);
+    document.getElementById('textoComision').textContent = comision;
+    calcularVuelto();
+}
+
+function calcularVuelto() {
+    const total = parseFloat(document.getElementById('total').textContent.replace('Q ','')) || 0;
+    const rec = parseFloat(document.getElementById('recibido').value) || 0;
+    document.getElementById('vuelto').textContent = 'Q ' + Math.max(0, rec - total).toFixed(2);
+}
+
+function devolverExistencia(tipo, cachitos) {
+    const claveTotal = tipo === 'ordinario' ? 'totalCachitosOrd' : 'totalCachitosExt';
+    const actual = parseInt(localStorage.getItem(claveTotal)) || 0;
+    localStorage.setItem(claveTotal, actual + cachitos);
+    actualizarVistaExistencia();
+}
+
+function guardarVenta() {
+    const total = parseFloat(document.getElementById('total').textContent.replace('Q ',''));
+    if(total <= 0) return alert('Ingresa cantidades mayores a cero');
+    
+    const tipo = document.getElementById('tipoSorteo').value;
+    const e = parseInt(document.getElementById('enteros').value) || 0;
+    const m = parseInt(document.getElementById('medios').value) || 0;
+    const c = parseInt(document.getElementById('cachitos').value) || 0;
+    const indice = parseInt(document.getElementById('indiceEdicion').value);
+    
+    const cachitosVenta = (e * 10) + (m * 5) + c;
+    const claveTotal = tipo === 'ordinario' ? 'totalCachitosOrd' : 'totalCachitosExt';
+    const existenciaActual = parseInt(localStorage.getItem(claveTotal)) || 0;
+    
+    if(indice >= 0) {
+        const ventas = JSON.parse(localStorage.getItem('ventas') || '[]');
+        const vieja = ventas[indice];
+        const cachitosViejos = (vieja.enteros * 10) + (vieja.medios * 5) + vieja.cachitos;
+        devolverExistencia(vieja.tipo, cachitosViejos);
+    }
+    
+    if(cachitosVenta > existenciaActual) {
+        return alert(`No hay suficiente existencia. Tienes ${existenciaActual} cachitos en total, necesitas ${cachitosVenta}`);
+    }
+    
+    localStorage.setItem(claveTotal, existenciaActual - cachitosVenta);
+    actualizarVistaExistencia();
+    
+    const venta = {
+        fecha: new Date().toISOString(),
+        tipo: tipo,
+        cachitos: c, medios: m, enteros: e,
+        total: total,
+        ganancia: parseFloat(document.getElementById('ganancia').textContent.replace('Q ',''))
+    };
+    
+    const ventas = JSON.parse(localStorage.getItem('ventas') || '[]');
+    if(indice >= 0) {
+        ventas[indice] = venta;
+        alert('✅ Venta actualizada correctamente');
+    } else {
+        ventas.push(venta);
+        alert('✅ Venta guardada correctamente');
+    }
+    localStorage.setItem('ventas', JSON.stringify(ventas));
+    
+    limpiarVenta();
+    actualizarResumen();
+    cargarHistorial();
+}
+
+function editarVenta(indice) {
+    const ventas = JSON.parse(localStorage.getItem('ventas') || '[]');
+    const v = ventas[indice];
+    
+    document.getElementById('indiceEdicion').value = indice;
+    document.getElementById('tituloVenta').textContent = 'Editar Venta';
+    document.getElementById('btnGuardarVenta').textContent = 'Actualizar';
+    document.getElementById('tipoSorteo').value = v.tipo;
+    document.getElementById('cachitos').value = v.cachitos;
+    document.getElementById('medios').value = v.medios;
+    document.getElementById('enteros').value = v.enteros;
+    calcularTotal();
+    
+    mostrarSeccion('ventas');
+}
+
+function borrarVenta(indice) {
+    if(!confirm('¿Seguro que quieres borrar esta venta? Se devolverá la existencia.')) return;
+    
+    const ventas = JSON.parse(localStorage.getItem('ventas') || '[]');
+    const v = ventas[indice];
+    const cachitosVenta = (v.enteros * 10) + (v.medios * 5) + v.cachitos;
+    
+    devolverExistencia(v.tipo, cachitosVenta);
+    ventas.splice(indice, 1);
+    localStorage.setItem('ventas', JSON.stringify(ventas));
+    
+    actualizarResumen();
+    cargarHistorial();
+    alert('✅ Venta borrada, existencia devuelta');
+}
+
+function limpiarVenta() {
+    document.getElementById('indiceEdicion').value = '-1';
+    document.getElementById('tituloVenta').textContent = 'Nueva Venta';
+    document.getElementById('btnGuardarVenta').textContent = 'Guardar';
+    ['enteros','medios','cachitos','recibido'].forEach(id => document.getElementById(id).value = 0);
+    calcularTotal();
+}
+
+// --------------------------
+// FUNCIONES DE CAJA CHICA
+// --------------------------
+function actualizarVistaCaja() {
+    const saldo = parseFloat(localStorage.getItem('saldoCajaChica')) || 0;
+    document.getElementById('saldoCaja').textContent = saldo.toFixed(2);
+    
+    const movimientos = JSON.parse(localStorage.getItem('movimientosCaja') || '[]');
+    const lista = document.getElementById('listaMovimientos');
+    lista.innerHTML = movimientos.length ? '' : '<p class="text-center text-gray-400 py-4">Sin movimientos registrados</p>';
+    
+    movimientos.slice().reverse().forEach(m => {
+        const fecha = new Date(m.fecha).toLocaleString('es-GT');
+        const color = m.tipo === 'ingreso' ? 'text-verde' : 'text-rojo';
+        const signo = m.tipo === 'ingreso' ? '+' : '-';
+        lista.innerHTML += `<div class="p-2 bg-gray-50 rounded flex justify-between items-center">
+            <div>
+                <p class="text-xs text-gray-500">${fecha}</p>
+                <p class="text-sm">${m.nota || 'Sin nota'}</p>
+            </div>
+            <span class="font-medium ${color}">${signo} Q ${m.monto.toFixed(2)}</span>
+        </div>`;
+    });
+}
+
+function agregarCaja() {
+    const monto = parseFloat(document.getElementById('montoMovimiento').value);
+    const nota = document.getElementById('notaMovimiento').value.trim() || 'Ingreso';
+    
+    if(!monto || monto <= 0) return alert('Ingresa un monto válido');
+    
+    const saldoActual = parseFloat(localStorage.getItem('saldoCajaChica')) || 0;
+    localStorage.setItem('saldoCajaChica', (saldoActual + monto).toFixed(2));
+    
+    const movimientos = JSON.parse(localStorage.getItem('movimientosCaja') || '[]');
+    movimientos.push({ fecha: new Date().toISOString(), tipo: 'ingreso', monto: monto, nota: nota });
+    localStorage.setItem('movimientosCaja', JSON.stringify(movimientos));
+    
+    document.getElementById('montoMovimiento').value = '';
+    document.getElementById('notaMovimiento').value = '';
+    actualizarVistaCaja();
+    actualizarResumen();
+    alert('✅ Dinero agregado a caja chica');
+}
+
+function retirarCaja() {
+    const monto = parseFloat(document.getElementById('montoMovimiento').value);
+    const nota = document.getElementById('notaMovimiento').value.trim() || 'Retiro';
+    
+    if(!monto || monto <= 0) return alert('Ingresa un monto válido');
+    
+    const saldoActual = parseFloat(localStorage.getItem('saldoCajaChica')) || 0;
+    if(monto > saldoActual) return alert(`No tienes suficiente saldo. Disponible: Q ${saldoActual.toFixed(2)}`);
+    
+    localStorage.setItem('saldoCajaChica', (saldoActual - monto).toFixed(2));
+    
+    const movimientos = JSON.parse(localStorage.getItem('movimientosCaja') || '[]');
+    movimientos.push({ fecha: new Date().toISOString(), tipo: 'retiro', monto: monto, nota: nota });
+    localStorage.setItem('movimientosCaja', JSON.stringify(movimientos));
+    
+    document.getElementById('montoMovimiento').value = '';
+    document.getElementById('notaMovimiento').value = '';
+    actualizarVistaCaja();
+    actualizarResumen();
+    alert('✅ Dinero retirado de caja chica');
+}
+
+// --------------------------
+// FUNCIONES DE EXISTENCIA, RESUMEN Y CIERRE
+// --------------------------
+function actualizarVistaExistencia() {
+    const totalOrd = parseInt(localStorage.getItem('totalCachitosOrd')) || 0;
+    const totalExt = parseInt(localStorage.getItem('totalCachitosExt')) || 0;
+    document.getElementById('ordEnterosMostrar').textContent = Math.floor(totalOrd / 10);
+    document.getElementById('ordCachitosMostrar').textContent = totalOrd % 10;
+    document.getElementById('extEnterosMostrar').textContent = Math.floor(totalExt / 10);
+    document.getElementById('extCachitosMostrar').textContent = totalExt % 10;
+}
+
+function agregarExistencia() {
+    const tipo = document.getElementById('tipoSorteoExistencia').value;
+    const cantEnteros = parseInt(document.getElementById('ingEnteros').value) || 0;
+    if(cantEnteros <= 0) return alert('Ingresa una cantidad válida de enteros');
+    
+    const claveTotal = tipo === 'ordinario' ? 'totalCachitosOrd' : 'totalCachitosExt';
+    const actual = parseInt(localStorage.getItem(claveTotal)) || 0;
+    localStorage.setItem(claveTotal, actual + (cantEnteros * 10));
+    document.getElementById('ingEnteros').value = '';
+    actualizarVistaExistencia();
+    alert(`✅ Se agregaron ${cantEnteros} enteros → actualizado correctamente`);
+}
+
+function actualizarResumen() {
+    const hoy = new Date().toISOString().split('T')[0];
+    const ventas = JSON.parse(localStorage.getItem('ventas') || '[]');
+    const ventasHoy = ventas.filter(v => v.fecha.startsWith(hoy));
+    
+    const total = ventasHoy.reduce((s,v) => s + v.total, 0);
+    const totalGan = ventasHoy.reduce((s,v) => s + v.ganancia, 0);
+    const vendidoOrd = ventasHoy.filter(v => v.tipo === 'ordinario').reduce((s,v) => s + v.total, 0);
+    const vendidoExt = ventasHoy.filter(v => v.tipo === 'extraordinario').reduce((s,v) => s + v.total, 0);
+    const saldoCaja = parseFloat(localStorage.getItem('saldoCajaChica')) || 0;
+    
+    document.getElementById('totalVendido').textContent = total.toFixed(2);
+    document.getElementById('totalGan').textContent = totalGan.toFixed(2);
+    document.getElementById('resumenCaja').textContent = saldoCaja.toFixed(2);
+    document.getElementById('vendidoOrd').textContent = vendidoOrd.toFixed(2);
+    document.getElementById('vendidoExt').textContent = vendidoExt.toFixed(2);
+    document.getElementById('cierreTotal').textContent = total.toFixed(2);
+    document.getElementById('cierreGan').textContent = totalGan.toFixed(2);
+    document.getElementById('cierreEntregar').textContent = (total - totalGan).toFixed(2);
+    document.getElementById('cierreQueda').textContent = totalGan.toFixed(2);
+    document.getElementById('cierreCaja').textContent = saldoCaja.toFixed(2);
+}
+
+function cargarHistorial() {
+    const fecha = document.getElementById('filtroFecha').value;
+    const tipo = document.getElementById('filtroTipo').value;
+    let ventas = JSON.parse(localStorage.getItem('ventas') || '[]');
+    
+    if(fecha) ventas = ventas.filter(v => v.fecha.startsWith(fecha));
+    if(tipo !== 'todos') ventas = ventas.filter(v => v.tipo === tipo);
+    
+    const lista = document.getElementById('listaHistorial');
+    lista.innerHTML = ventas.length ? '' : '<p class="text-center text-gray-400 py-4">Sin ventas registradas</p>';
+    ventas.forEach((v, i) => {
+        const fechaForm = new Date(v.fecha).toLocaleString('es-GT');
+        lista.innerHTML += `<div class="p-3 bg-gray-50 rounded-lg">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-sm text-gray-500">${fechaForm} • ${v.tipo.toUpperCase()}</p>
+                    <p>
+                        <span class="text-naranja font-medium">Cachitos: ${v.cachitos}</span> | 
+                        <span class="text-azul font-medium">Medios: ${v.medios}</span> | 
+                        <span class="text-verde font-medium">Enteros: ${v.enteros}</span>
+                        <br>
+                        <span class="font-semibold">Total: Q ${v.total.toFixed(2)}</span>
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="editarVenta(${i})" class="text-azul p-1.5 rounded hover:bg-blue-100" title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button onclick="borrarVenta(${i})" class="text-rojo p-1.5 rounded hover:bg-red-100" title="Borrar">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+        </div>`;
+    });
+}
+
+// --------------------------
+// CONFIGURACIÓN, RESPALDO Y OPCIONES
+// --------------------------
+function cargarPreciosEnModal() {
+    const p = JSON.parse(localStorage.getItem('precios'));
+    document.getElementById('ordCachito').value = p.ordinario.cachito;
+    document.getElementById('ordMedio').value = p.ordinario.medio;
+    document.getElementById('ordEntero').value = p.ordinario.entero;
+    document.getElementById('extCachito').value = p.extraordinario.cachito;
+    document.getElementById('extMedio').value = p.extraordinario.medio;
+    document.getElementById('extEntero').value = p.extraordinario.entero;
+    document.getElementById('comision').value = p.comision;
+}
+
+function guardarPrecios() {
+    const precios = {
+        ordinario: {
+            cachito: parseFloat(document.getElementById('ordCachito').value) || 0,
+            medio: parseFloat(document.getElementById('ordMedio').value) || 0,
+            entero: parseFloat(document.getElementById('ordEntero').value) || 0
+        },
+        extraordinario: {
+            cachito: parseFloat(document.getElementById('extCachito').value) || 0,
+            medio: parseFloat(document.getElementById('extMedio').value) || 0,
+            entero: parseFloat(document.getElementById('extEntero').value) || 0
+        },
+        comision: parseFloat(document.getElementById('comision').value) || 10
+    };
+    localStorage.setItem('precios', JSON.stringify(precios));
+    calcularTotal();
+    cerrarModal('modalPrecios');
+    alert('✅ Precios y comisión guardados correctamente');
+}
+
+function ponerTodoACero() {
+    localStorage.removeItem('ventas');
+    localStorage.setItem('totalCachitosOrd', '0');
+    localStorage.setItem('totalCachitosExt', '0');
+    localStorage.setItem('saldoCajaChica', '0');
+    localStorage.setItem('movimientosCaja', '[]');
+    limpiarVenta();
+    actualizarResumen();
+    actualizarVistaExistencia();
+    actualizarVistaCaja();
+    cargarHistorial();
+    cerrarModal('modalConfirmarCero');
+    cerrarModal('modalConfig');
+    alert('✅ Todos los datos han sido puestos a cero');
+}
+
+function guardarPersonalizacion() {
+    const titulo = document.getElementById('tituloApp').value.trim();
+    if(titulo) {
+        document.getElementById('tituloAppMostrar').textContent = titulo;
+        document.title = titulo;
+        localStorage.setItem('titulo', titulo);
+    }
+    cerrarModal('modalPersonalizar');
+    alert('✅ Personalización guardada');
+}
+
+function cargarPersonalizacion() {
+    const titulo = localStorage.getItem('titulo') || 'Control Ventas Lotería';
+    document.getElementById('tituloAppMostrar').textContent = titulo;
+    document.getElementById('tituloApp').value = titulo;
+}
+
+function guardarClave() {
+    const actual = document.getElementById('claveActual').value;
+    const nueva = document.getElementById('claveNueva').value;
+    const conf = document.getElementById('claveConfirmar').value;
+    const guardada = localStorage.getItem('clave') || '1234';
+    const err = document.getElementById('errorClaveModal');
+    
+    if(actual !== guardada) {
+        err.textContent = 'Contraseña actual incorrecta';
+        err.classList.remove('hidden');
+        return;
+    }
+    if(nueva.length < 4) {
+        err.textContent = 'La contraseña debe tener al menos 4 caracteres';
+        err.classList.remove('hidden');
+        return;
+    }
+    if(nueva !== conf) {
+        err.textContent = 'Las contraseñas nuevas no coinciden';
+        err.classList.remove('hidden');
+        return;
+    }
+    
+    localStorage.setItem('clave', nueva);
+    cerrarModal('modalClave');
+    alert('✅ Contraseña actualizada correctamente');
+}
+
+function descargarRespaldo() {
+    const datos = JSON.stringify(localStorage);
+    const blob = new Blob([datos], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'respaldo_loteria_' + new Date().toISOString().slice(0,10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function restaurarRespaldo() {
+    const arch = document.getElementById('archivoRespaldo').files[0];
+    if(!arch) return alert('Primero selecciona un archivo de respaldo (.json)');
+    
+    const lector = new FileReader();
+    lector.onload = function(evento) {
+        try {
+            const datos = JSON.parse(evento.target.result);
+            // Restaurar todos los valores guardados
+            Object.keys(datos).forEach(clave => {
+                localStorage.setItem(clave, datos[clave]);
+            });
+            // Actualizar toda la interfaz
+            actualizarVistaCaja();
+            actualizarVistaExistencia();
+            actualizarResumen();
+            cargarHistorial();
+            cargarPreciosEnModal();
+            cargarPersonalizacion();
+            alert('✅ Respaldo restaurado correctamente');
+        } catch (error) {
+            alert('❌ El archivo no es un respaldo válido');
+        }
+    };
+    lector.readAsText(arch);
+}
+</script>
